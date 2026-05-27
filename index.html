@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arkanoid Password Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #e8dcc4;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            font-size: 28px;
+            color: #3d2914;
+            margin-bottom: 5px;
+        }
+        .header p {
+            font-size: 14px;
+            color: #6b563f;
+        }
+        .main-password {
+            background: #fff;
+            border: 3px solid #8b7355;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .main-password label {
+            display: block;
+            color: #6b563f;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .main-password-output {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: 600;
+            color: #3d2914;
+            word-break: break-all;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding-right: 80px;
+        }
+        .main-password-output button {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 8px 16px;
+            font-size: 13px;
+            background: #8b7355;
+            color: #f5edd6;
+            border-radius: 4px;
+        }
+        .main-password-output button:hover {
+            background: #a08766;
+        }
+        .main-password .strength {
+            margin-top: 12px;
+        }
+        .main-password .strength-bar {
+            height: 8px;
+        }
+        .container {
+            display: flex;
+            gap: 30px;
+            background: #f5edd6;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(61,41,20,0.1);
+            max-width: 900px;
+        }
+        @media (max-width: 850px) {
+            .container { flex-direction: column; align-items: center; }
+            .controls-panel { width: 100%; max-width: 500px; }
+        }
+        @media (max-width: 550px) {
+            .container { padding: 15px; }
+            .header h1 { font-size: 22px; }
+            canvas { max-width: 100%; height: auto; }
+            .controls-panel { gap: 12px; }
+            .control-group { padding: 12px; }
+            button { padding: 10px 20px; font-size: 13px; }
+        }
+        .game-panel, .controls-panel {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+        .game-panel {
+            align-items: center;
+        }
+        canvas {
+            border-radius: 4px;
+            background: #000;
+            border: 2px solid #333;
+            image-rendering: pixelated;
+            max-width: 100%;
+            height: auto;
+        }
+        .controls-panel {
+            width: 280px;
+            gap: 15px;
+        }
+        h1 {
+            color: #333;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .control-group {
+            background: #ebe3d1;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #d4c4a8;
+        }
+        .control-group label {
+            color: #4a3c2a;
+            font-size: 12px;
+            font-weight: 500;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #d4c4a8;
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #8b7355;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #8b7355;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        .range-value {
+            color: #5a4a35;
+            font-weight: 500;
+            float: right;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            color: #4a3c2a;
+            font-size: 13px;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #8b7355;
+        }
+        button {
+            background: #8b7355;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            color: #f5edd6;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #a08766;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            color: #6b563f;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        .entropy-display {
+            color: #5a4a35;
+            font-weight: 500;
+        }
+        .progress-bar {
+            height: 3px;
+            background: #d4c4a8;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #8b7355;
+            width: 0%;
+            transition: width 0.1s;
+        }
+        .strength {
+            display: flex;
+            gap: 4px;
+            margin-top: 10px;
+        }
+        .strength-bar {
+            flex: 1;
+            height: 6px;
+            background: #d4c4a8;
+            border-radius: 3px;
+        }
+        .strength-bar.active-1 { background: #c17c5f; }
+        .strength-bar.active-2 { background: #c9a66b; }
+        .strength-bar.active-3 { background: #8b9a6b; }
+        .strength-bar.active-4 { background: #6b8f6b; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Password Arkanoid</h1>
+        <p>Game-based password generator</p>
+    </div>
+
+    <div class="main-password">
+        <label>Your Generated Password</label>
+        <div class="main-password-output" id="passwordOutput">
+            <span id="passwordText">Click "Generate" below</span>
+            <button id="copyBtn" style="display:none;">Copy</button>
+        </div>
+        <div class="strength" id="strengthIndicator">
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+            <div class="strength-bar"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="game-panel">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            <div class="stats">
+                <span>Blocks: <span id="blocksBroken">0</span></span>
+                <span>Entropy: <span id="entropyCollected" class="entropy-display">0</span></span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+        <div class="controls-panel">
+            <div class="control-group">
+                <label>Password length: <span class="range-value" id="lengthValue">16</span></label>
+                <input type="range" id="passwordLength" min="8" max="64" value="16">
+            </div>
+
+            <div class="control-group">
+                <label>Characters</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" id="useUpper" checked> A-Z</label>
+                    <label><input type="checkbox" id="useLower" checked> a-z</label>
+                    <label><input type="checkbox" id="useDigits" checked> 0-9</label>
+                    <label><input type="checkbox" id="useSpecial" checked> !@#</label>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Simulation time: <span class="range-value" id="timeValue">30</span>s</label>
+                <input type="range" id="simTime" min="10" max="60" value="30">
+            </div>
+
+            <div class="control-group">
+                <label>Block density: <span class="range-value" id="densityValue">70</span>%</label>
+                <input type="range" id="blockDensity" min="30" max="100" value="70">
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button id="generateBtn" style="flex: 2;">Generate Password</button>
+                <button id="soundBtn" style="flex: 1; background: #a08766; font-size: 12px; padding: 8px 12px;">Sound: ON</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Элементы UI
+        const passwordLengthInput = document.getElementById('passwordLength');
+        const lengthValue = document.getElementById('lengthValue');
+        const simTimeInput = document.getElementById('simTime');
+        const timeValue = document.getElementById('timeValue');
+        const blockDensityInput = document.getElementById('blockDensity');
+        const densityValue = document.getElementById('densityValue');
+        const generateBtn = document.getElementById('generateBtn');
+        const passwordOutput = document.getElementById('passwordOutput');
+        const passwordText = document.getElementById('passwordText');
+        const copyBtn = document.getElementById('copyBtn');
+        const blocksBrokenEl = document.getElementById('blocksBroken');
+        const entropyCollectedEl = document.getElementById('entropyCollected');
+        const progressFill = document.getElementById('progressFill');
+        const strengthIndicator = document.getElementById('strengthIndicator');
+
+        // Обновление значений слайдеров
+        function updateSliderValues() {
+            passwordLengthInput.value = 16;
+            simTimeInput.value = 30;
+            blockDensityInput.value = 70;
+            lengthValue.textContent = '16';
+            timeValue.textContent = '30';
+            densityValue.textContent = '70';
+        }
+
+        // Сброс значений при загрузке (браузер может запомнить позицию слайдера)
+        updateSliderValues();
+
+        passwordLengthInput.oninput = () => lengthValue.textContent = passwordLengthInput.value;
+        simTimeInput.oninput = () => timeValue.textContent = simTimeInput.value;
+        blockDensityInput.oninput = () => densityValue.textContent = blockDensityInput.value;
+
+        // Символы для пароля
+        const CHARS = {
+            upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            lower: 'abcdefghijklmnopqrstuvwxyz',
+            digits: '0123456789',
+            special: '!@#$%^&*()_+-=[]{}|;:,.<>?'
+        };
+
+        // Состояние игры
+        let gameState = {
+            blocks: [],
+            ball: null,
+            paddle: null,
+            entropy: [],
+            mouseEntropy: [],
+            running: false,
+            blocksBroken: 0,
+            startTime: 0,
+            duration: 30000
+        };
+
+        // Криптографический генератор случайных чисел
+        function cryptoRandom(min, max) {
+            const range = max - min;
+            const bytesNeeded = Math.ceil(Math.log2(range) / 8);
+            const cutoff = Math.floor((256 ** bytesNeeded) / range) * range;
+            const bytes = new Uint8Array(bytesNeeded);
+            let value;
+            do {
+                window.crypto.getRandomValues(bytes);
+                value = 0;
+                for (let i = 0; i < bytesNeeded; i++) {
+                    value = (value << 8) + bytes[i];
+                }
+            } while (value >= cutoff);
+            return min + (value % range);
+        }
+
+        // Звуковой движок (8-bit style)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            switch(type) {
+                case 'wall':
+                    oscillator.frequency.setValueAtTime(220, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(110, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    oscillator.type = 'square';
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.1);
+                    break;
+
+                case 'paddle':
+                    oscillator.frequency.setValueAtTime(330, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(440, now + 0.05);
+                    gainNode.gain.setValueAtTime(0.1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    oscillator.type = 'square';
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.1);
+                    break;
+
+                case 'block':
+                    oscillator.frequency.setValueAtTime(587, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+                    oscillator.frequency.exponentialRampToValueAtTime(293, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    oscillator.type = 'square';
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.15);
+                    break;
+
+                case 'lost':
+                    oscillator.frequency.setValueAtTime(220, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(55, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.15, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.type = 'sawtooth';
+                    oscillator.start(now);
+                    oscillator.stop(now + 0.3);
+                    break;
+
+                case 'complete':
+                    const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+                    notes.forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.value = freq;
+                        osc.type = 'square';
+                        gain.gain.setValueAtTime(0.1, now + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.15);
+                        osc.start(now + i * 0.1);
+                        osc.stop(now + i * 0.1 + 0.15);
+                    });
+                    break;
+            }
+        }
+
+        // Инициализация аудио при первом клике (браузеры требуют жеста пользователя)
+        document.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }, { once: true });
+
+        // Сбор энтропии от мыши
+        let lastMouseTime = 0;
+        document.addEventListener('mousemove', (e) => {
+            const now = performance.now();
+            if (now - lastMouseTime > 16) {
+                gameState.mouseEntropy.push({
+                    x: e.clientX,
+                    y: e.clientY,
+                    time: now,
+                    timeDelta: now - lastMouseTime
+                });
+                if (gameState.mouseEntropy.length > 1000) {
+                    gameState.mouseEntropy.shift();
+                }
+                lastMouseTime = now;
+            }
+        });
+
+        // Цвета в стиле Breakout (Atari 2600)
+        const BREAKOUT_COLORS = [
+            '#ff0000', // red
+            '#ff8800', // orange
+            '#ffff00', // yellow
+            '#00ff00', // green
+            '#00ffff', // cyan
+            '#0088ff', // blue
+            '#8800ff', // purple
+            '#ff00ff'  // magenta
+        ];
+
+        // Создание блоков
+        function createBlocks(density) {
+            const blocks = [];
+            const rows = 6;
+            const cols = W < 450 ? 8 : 10; // Меньше колонок на мобильных
+            const blockW = Math.floor((W - 40) / cols) - 4;
+            const blockH = 16;
+            const padding = 4;
+            const offsetX = (W - (cols * (blockW + padding))) / 2;
+            const offsetY = 40;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (cryptoRandom(0, 100) < density) {
+                        blocks.push({
+                            x: offsetX + c * (blockW + padding),
+                            y: offsetY + r * (blockH + padding),
+                            w: blockW,
+                            h: blockH,
+                            color: BREAKOUT_COLORS[r % BREAKOUT_COLORS.length],
+                            hits: 1,
+                            id: r * cols + c
+                        });
+                    }
+                }
+            }
+            return blocks;
+        }
+
+        // Создание шарика
+        function createBall() {
+            const angle = cryptoRandom(-Math.PI/4, Math.PI/4);
+            return {
+                x: W / 2,
+                y: H - 80,
+                vx: Math.sin(angle) * 4,
+                vy: -Math.cos(angle) * 4,
+                radius: 6,
+                speed: 4
+            };
+        }
+
+        // Создание платформы
+        function createPaddle() {
+            return {
+                x: W / 2 - 40,
+                y: H - 20,
+                w: 80,
+                h: 8,
+                speed: 4
+            };
+        }
+
+        // Инициализация игры
+        function initGame() {
+            const density = parseInt(blockDensityInput.value);
+            gameState.blocks = createBlocks(density);
+            gameState.ball = createBall();
+            gameState.paddle = createPaddle();
+            gameState.entropy = [];
+            gameState.blocksBroken = 0;
+            gameState.running = true;
+            gameState.startTime = Date.now();
+            gameState.duration = parseInt(simTimeInput.value) * 1000;
+
+            generateBtn.disabled = true;
+            passwordText.textContent = 'Generating...';
+            copyBtn.style.display = 'none';
+            updateStrength('');
+        }
+
+        // Сбор энтропии из события
+        function collectEntropy(event, value) {
+            const timestamp = Date.now() - gameState.startTime;
+            gameState.entropy.push({
+                event,
+                value,
+                timestamp,
+                ballX: gameState.ball.x,
+                ballY: gameState.ball.y,
+                paddleX: gameState.paddle.x
+            });
+        }
+
+        // Обновление физики
+        function update() {
+            if (!gameState.running) return;
+
+            const ball = gameState.ball;
+            const paddle = gameState.paddle;
+
+            // Авто-движение платформы к шарику
+            const paddleCenter = paddle.x + paddle.w / 2;
+            if (ball.x < paddleCenter - 10) {
+                paddle.x -= paddle.speed;
+            } else if (ball.x > paddleCenter + 10) {
+                paddle.x += paddle.speed;
+            }
+            paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+
+            // Движение шарика
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Отскок от стен
+            if (ball.x - ball.radius < 0 || ball.x + ball.radius > W) {
+                ball.vx *= -1;
+                ball.x = Math.max(ball.radius, Math.min(W - ball.radius, ball.x));
+                collectEntropy('wall', { x: ball.x, vy: ball.vy });
+                playSound('wall');
+            }
+            if (ball.y - ball.radius < 0) {
+                ball.vy *= -1;
+                ball.y = ball.radius;
+                collectEntropy('ceiling', { vx: ball.vx });
+                playSound('wall');
+            }
+
+            // Отскок от платформы
+            if (ball.y + ball.radius > paddle.y &&
+                ball.y - ball.radius < paddle.y + paddle.h &&
+                ball.x > paddle.x &&
+                ball.x < paddle.x + paddle.w) {
+
+                const hitPos = (ball.x - paddle.x) / paddle.w;
+                const angle = (hitPos - 0.5) * Math.PI * 0.7;
+                const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+
+                ball.vx = Math.sin(angle) * speed;
+                ball.vy = -Math.abs(Math.cos(angle) * speed);
+                ball.y = paddle.y - ball.radius;
+
+                collectEntropy('paddle', { hitPos, angle, speed });
+                playSound('paddle');
+            }
+
+            // Проверка столкновения с блоками
+            for (let i = gameState.blocks.length - 1; i >= 0; i--) {
+                const block = gameState.blocks[i];
+                if (ball.x + ball.radius > block.x &&
+                    ball.x - ball.radius < block.x + block.w &&
+                    ball.y + ball.radius > block.y &&
+                    ball.y - ball.radius < block.y + block.h) {
+
+                    const overlapLeft = ball.x + ball.radius - block.x;
+                    const overlapRight = block.x + block.w - (ball.x - ball.radius);
+                    const overlapTop = ball.y + ball.radius - block.y;
+                    const overlapBottom = block.y + block.h - (ball.y - ball.radius);
+
+                    const minOverlapX = Math.min(overlapLeft, overlapRight);
+                    const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+                    if (minOverlapX < minOverlapY) {
+                        ball.vx *= -1;
+                    } else {
+                        ball.vy *= -1;
+                    }
+
+                    collectEntropy('block', {
+                        id: block.id,
+                        x: block.x,
+                        y: block.y,
+                        color: block.color,
+                        ballAngle: Math.atan2(ball.vy, ball.vx)
+                    });
+                    gameState.blocks.splice(i, 1);
+                    gameState.blocksBroken++;
+                    playSound('block');
+
+                    // Все блоки разбиты - завершаем
+                    if (gameState.blocks.length === 0) {
+                        endGame();
+                        return;
+                    }
+                    break;
+                }
+            }
+
+            // Потеря шарика - респаун
+            if (ball.y > H + 50) {
+                collectEntropy('lost', { x: ball.x });
+                playSound('lost');
+                gameState.ball = createBall();
+            }
+
+            // Обновление статистики
+            blocksBrokenEl.textContent = gameState.blocksBroken;
+            entropyCollectedEl.textContent = gameState.entropy.length;
+
+            // Прогресс
+            const elapsed = Date.now() - gameState.startTime;
+            const progress = Math.min(elapsed / gameState.duration, 1);
+            progressFill.style.width = (progress * 100) + '%';
+
+            // Проверка окончания
+            if (elapsed >= gameState.duration) {
+                endGame();
+            }
+        }
+
+        // Отрисовка в пиксельном стиле
+        function draw() {
+            // Фон - черный как на старых мониторах
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, W, H);
+
+            if (!gameState.paddle || !gameState.ball) {
+                ctx.fillStyle = '#888';
+                ctx.font = '14px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('CLICK "GENERATE PASSWORD" TO START', W / 2, H / 2);
+                return;
+            }
+
+            // Блоки - пиксельные
+            gameState.blocks.forEach(block => {
+                ctx.fillStyle = block.color;
+                ctx.fillRect(block.x, block.y, block.w, block.h);
+
+                // Темная рамка для глубины
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(block.x, block.y, block.w, block.h);
+            });
+
+            // Платформа - простой прямоугольник
+            const paddle = gameState.paddle;
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+            // Шарик - квадратный для пиксельного стиля
+            const ball = gameState.ball;
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(
+                ball.x - ball.radius,
+                ball.y - ball.radius,
+                ball.radius * 2,
+                ball.radius * 2
+            );
+
+            // Таймер
+            if (gameState.running) {
+                const remaining = Math.ceil((gameState.duration - (Date.now() - gameState.startTime)) / 1000);
+                ctx.fillStyle = '#888';
+                ctx.font = '12px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(remaining + 's', W / 2, 20);
+            }
+        }
+
+        // Оценка силы пароля
+        function calculateStrength(password) {
+            let score = 0;
+            if (password.length >= 8) score++;
+            if (password.length >= 12) score++;
+            if (password.length >= 16) score++;
+            if (/[A-Z]/.test(password)) score++;
+            if (/[a-z]/.test(password)) score++;
+            if (/[0-9]/.test(password)) score++;
+            if (/[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(password)) score++;
+            if (password.length >= 20) score++;
+
+            return Math.min(4, Math.floor(score / 2));
+        }
+
+        function updateStrength(password) {
+            const bars = strengthIndicator.querySelectorAll('.strength-bar');
+            const strength = password ? calculateStrength(password) : 0;
+
+            bars.forEach((bar, i) => {
+                bar.className = 'strength-bar';
+                if (i < strength) {
+                    bar.classList.add('active-' + strength);
+                }
+            });
+        }
+
+        // Генерация пароля из энтропии
+        function generatePassword() {
+            const length = parseInt(passwordLengthInput.value);
+            const useUpper = document.getElementById('useUpper').checked;
+            const useLower = document.getElementById('useLower').checked;
+            const useDigits = document.getElementById('useDigits').checked;
+            const useSpecial = document.getElementById('useSpecial').checked;
+
+            let charset = '';
+            if (useUpper) charset += CHARS.upper;
+            if (useLower) charset += CHARS.lower;
+            if (useDigits) charset += CHARS.digits;
+            if (useSpecial) charset += CHARS.special;
+
+            if (!charset) {
+                return 'Select at least one character type';
+            }
+
+            const allEntropy = {
+                game: gameState.entropy,
+                mouse: gameState.mouseEntropy.slice(-100),
+                time: performance.now(),
+                screen: { w: screen.width, h: screen.height }
+            };
+
+            const entropyStr = JSON.stringify(allEntropy);
+            const encoder = new TextEncoder();
+            const data = encoder.encode(entropyStr);
+
+            let seedBytes = new Uint8Array(32);
+            window.crypto.getRandomValues(seedBytes);
+
+            for (let i = 0; i < seedBytes.length && i < data.length; i++) {
+                seedBytes[i % 32] ^= data[i];
+            }
+            for (let i = 0; i < gameState.entropy.length; i++) {
+                const e = gameState.entropy[i];
+                const byteIndex = i % 32;
+                seedBytes[byteIndex] ^= Math.floor(e.ballX) & 0xff;
+                seedBytes[(byteIndex + 1) % 32] ^= Math.floor(e.ballY) & 0xff;
+                seedBytes[(byteIndex + 2) % 32] ^= e.timestamp & 0xff;
+            }
+
+            let password = '';
+            let charIndex = 0;
+
+            while (password.length < length) {
+                const randomBytes = new Uint8Array(1);
+                window.crypto.getRandomValues(randomBytes);
+
+                const entropyByte = seedBytes[charIndex % seedBytes.length];
+                const mixedByte = (randomBytes[0] ^ entropyByte) & 0xff;
+
+                const index = mixedByte % charset.length;
+                password += charset[index];
+                charIndex++;
+
+                for (let i = 0; i < seedBytes.length; i++) {
+                    seedBytes[i] = (seedBytes[i] * 5 + 1) & 0xff;
+                }
+            }
+
+            const ensureCharType = (regex, chars) => {
+                if (!regex.test(password)) {
+                    const randomBytes = new Uint8Array(2);
+                    window.crypto.getRandomValues(randomBytes);
+                    const pos = (randomBytes[0] * randomBytes[1]) % password.length;
+                    const char = chars[cryptoRandom(0, chars.length)];
+                    password = password.substring(0, pos) + char + password.substring(pos + 1);
+                }
+            };
+
+            if (useUpper) ensureCharType(/[A-Z]/, CHARS.upper);
+            if (useLower) ensureCharType(/[a-z]/, CHARS.lower);
+            if (useDigits) ensureCharType(/[0-9]/, CHARS.digits);
+            if (useSpecial) ensureCharType(/[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/, CHARS.special);
+
+            return password;
+        }
+
+        // Окончание игры
+        function endGame() {
+            gameState.running = false;
+            generateBtn.disabled = false;
+
+            if (gameState.entropy.length < 10) {
+                passwordText.textContent = 'Not enough entropy. Try again.';
+                copyBtn.style.display = 'none';
+                return;
+            }
+
+            const password = generatePassword();
+            passwordText.textContent = password;
+            copyBtn.style.display = 'block';
+            progressFill.style.width = '100%';
+            updateStrength(password);
+            playSound('complete');
+        }
+
+        // Копирование
+        copyBtn.onclick = () => {
+            navigator.clipboard.writeText(passwordText.textContent);
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => copyBtn.textContent = 'Copy', 1500);
+        };
+
+        // Кнопка звука
+        const soundBtn = document.getElementById('soundBtn');
+        soundBtn.onclick = () => {
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = 'Sound: ' + (soundEnabled ? 'ON' : 'OFF');
+        };
+
+        // Игровой цикл
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Старт генерации
+        generateBtn.onclick = () => {
+            initGame();
+        };
+
+        gameLoop();
+    </script>
+</body>
+</html>
